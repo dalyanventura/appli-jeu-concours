@@ -48,6 +48,17 @@ android {
         buildConfigField("String", "SUPABASE_KEY", "\"$supabaseKey\"")
     }
 
+    // CI: the same debug key on every run (DEBUG_KEYSTORE = decoded secret DEBUG_KEYSTORE_BASE64), so a
+    // new APK installs over the previous one. Standard debug credentials. Locally: ~/.android/debug.keystore.
+    System.getenv("DEBUG_KEYSTORE")?.takeIf { it.isNotBlank() }?.let { path ->
+        signingConfigs.getByName("debug") {
+            storeFile = file(path)
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false   // phase 7: enable R8 with serialization rules
