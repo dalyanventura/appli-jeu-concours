@@ -23,3 +23,6 @@ L'app a besoin de `SUPABASE_URL` et de `SUPABASE_PUBLISHABLE_KEY`, cherchés dan
 
 Sans Android Studio : chaque push lance le workflow **Tests**, qui publie l'APK de debug dans
 *Actions → Tests → (dernier run) → Artifacts → concours-radar-debug-apk*.
+Ces APK sont tous signés avec la même clé de debug (secret GitHub `DEBUG_KEYSTORE_BASE64`, copie locale
+dans `%USERPROFILE%\.android\debug.keystore`, mot de passe standard `android`) : une nouvelle version
+s'installe par-dessus la précédente. Installation par câble : `adb install -r app-debug.apk`.
