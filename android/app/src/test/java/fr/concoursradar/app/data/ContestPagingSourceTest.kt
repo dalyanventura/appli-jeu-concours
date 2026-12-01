@@ -5,6 +5,7 @@ import androidx.paging.PagingSource
 import androidx.paging.testing.TestPager
 import fr.concoursradar.app.data.remote.AccountDto
 import fr.concoursradar.app.data.remote.CategoryDto
+import fr.concoursradar.app.data.remote.FollowAccountRequest
 import fr.concoursradar.app.data.remote.PostDto
 import fr.concoursradar.app.data.remote.SupabaseApi
 import kotlinx.coroutines.test.runTest
@@ -34,6 +35,7 @@ class ContestPagingSourceTest {
         }
         override suspend fun categories() = emptyList<CategoryDto>()
         override suspend fun accounts() = emptyList<AccountDto>()
+        override suspend fun followAccount(body: FollowAccountRequest) = "added"
     }
 
     private val config = PagingConfig(pageSize = 20, initialLoadSize = 20, enablePlaceholders = false)

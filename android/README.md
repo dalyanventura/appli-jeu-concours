@@ -1,6 +1,7 @@
 # Concours Radar — app Android
 
-Lit les concours dans Supabase (lecture seule, clé **publique**) et ouvre la publication Instagram d'origine.
+Lit les concours dans Supabase (clé **publique**) et ouvre la publication Instagram d'origine.
+Seule écriture : l'ajout d'un compte suivi, par la fonction SQL `follow_account` (validation et limites côté serveur).
 
 ## Configuration
 

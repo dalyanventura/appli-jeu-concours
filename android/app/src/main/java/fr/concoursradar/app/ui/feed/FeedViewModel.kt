@@ -10,7 +10,10 @@ import fr.concoursradar.app.data.Contest
 import fr.concoursradar.app.data.ContestRepository
 import fr.concoursradar.app.data.EntryType
 import fr.concoursradar.app.data.FeedFilters
+import fr.concoursradar.app.data.FollowResult
 import fr.concoursradar.app.data.SortOrder
+import fr.concoursradar.app.data.Usernames
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +31,13 @@ data class FilterOptions(
     fun label(slug: String): String = categories.firstOrNull { it.slug == slug }?.label ?: slug
 }
 
+/** Adding a followed account from the account sheet. */
+data class FollowState(
+    val sending: Boolean = false,
+    val username: String? = null,
+    val result: FollowResult? = null,
+)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class FeedViewModel @Inject constructor(private val repository: ContestRepository) : ViewModel() {
@@ -37,6 +47,9 @@ class FeedViewModel @Inject constructor(private val repository: ContestRepositor
 
     private val _options = MutableStateFlow(FilterOptions())
     val options: StateFlow<FilterOptions> = _options.asStateFlow()
+
+    private val _follow = MutableStateFlow(FollowState())
+    val follow: StateFlow<FollowState> = _follow.asStateFlow()
 
     val isConfigured: Boolean get() = repository.isConfigured
 
@@ -53,8 +66,37 @@ class FeedViewModel @Inject constructor(private val repository: ContestRepositor
     fun loadOptions() {
         viewModelScope.launch {
             runCatching { repository.categories() }.onSuccess { list -> _options.update { it.copy(categories = list) } }
-            runCatching { repository.accounts() }.onSuccess { list -> _options.update { it.copy(accounts = list) } }
+            loadAccounts()
         }
+    }
+
+    private suspend fun loadAccounts() {
+        runCatching { repository.accounts() }.onSuccess { list -> _options.update { it.copy(accounts = list) } }
+    }
+
+    fun followAccount(input: String) {
+        if (_follow.value.sending) return
+        val username = Usernames.normalize(input)
+        if (username == null) {
+            _follow.value = FollowState(result = FollowResult.INVALID)
+            return
+        }
+        _follow.value = FollowState(sending = true, username = username)
+        viewModelScope.launch {
+            val result = try {
+                repository.followAccount(username)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                FollowResult.ERROR
+            }
+            if (result == FollowResult.ADDED) loadAccounts()
+            _follow.value = FollowState(username = username, result = result)
+        }
+    }
+
+    fun resetFollow() {
+        if (!_follow.value.sending) _follow.value = FollowState()
     }
 
     fun toggleCategory(slug: String) = _filters.update {
@@ -65,7 +107,11 @@ class FeedViewModel @Inject constructor(private val repository: ContestRepositor
         it.copy(entryTypes = if (type in it.entryTypes) it.entryTypes - type else it.entryTypes + type)
     }
 
-    fun setAccount(username: String?) = _filters.update { it.copy(account = username) }
+    fun toggleAccount(username: String) = _filters.update {
+        it.copy(accounts = if (username in it.accounts) it.accounts - username else it.accounts + username)
+    }
+
+    fun clearAccounts() = _filters.update { it.copy(accounts = emptySet()) }
 
     fun setSort(sort: SortOrder) = _filters.update { it.copy(sort = sort) }
 

@@ -6,6 +6,7 @@ import androidx.paging.PagingData
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import fr.concoursradar.app.BuildConfig
+import fr.concoursradar.app.data.remote.FollowAccountRequest
 import fr.concoursradar.app.data.remote.SupabaseApi
 import kotlinx.coroutines.flow.Flow
 import java.time.Clock
@@ -35,6 +36,12 @@ class ContestRepository @Inject constructor(
     suspend fun accounts(): List<String> {
         if (!isConfigured) throw MissingConfigException()
         return api.accounts().map { it.username }
+    }
+
+    /** [username] must already be normalized ([Usernames.normalize]). Network errors propagate. */
+    suspend fun followAccount(username: String): FollowResult {
+        if (!isConfigured) throw MissingConfigException()
+        return FollowResult.fromDb(api.followAccount(FollowAccountRequest(username)))
     }
 
     companion object {

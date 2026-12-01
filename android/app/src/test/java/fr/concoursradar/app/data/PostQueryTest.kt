@@ -22,13 +22,13 @@ class PostQueryTest {
     fun `filters are translated to PostgREST operators`() {
         val filters = FeedFilters(
             categories = setOf("livres", "beaute_bien_etre"),
-            account = "marque_exemple",
+            accounts = setOf("marque_exemple", "autre.marque"),
             entryTypes = setOf(EntryType.PURCHASE, EntryType.INSTAGRAM),
             sort = SortOrder.ENDING_SOON,
         )
         val q = PostQuery.build(filters, today, 20, 0)
         assertEquals("ov.{beaute_bien_etre,livres}", q["categories"])
-        assertEquals("eq.marque_exemple", q["author_username"])
+        assertEquals("in.(autre.marque,marque_exemple)", q["author_username"])
         assertEquals("in.(instagram,purchase)", q["entry_type"])
         assertEquals("deadline.asc.nullslast,published_at.desc,ig_media_id.desc", q["order"])
     }

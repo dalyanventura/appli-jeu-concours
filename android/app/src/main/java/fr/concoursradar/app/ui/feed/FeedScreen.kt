@@ -59,6 +59,7 @@ import java.time.LocalDate
 fun FeedScreen(viewModel: FeedViewModel = hiltViewModel()) {
     val filters by viewModel.filters.collectAsStateWithLifecycle()
     val options by viewModel.options.collectAsStateWithLifecycle()
+    val follow by viewModel.follow.collectAsStateWithLifecycle()
     val contests = viewModel.contests.collectAsLazyPagingItems()
     val uriHandler = LocalUriHandler.current
     val listState = rememberLazyListState()
@@ -83,7 +84,7 @@ fun FeedScreen(viewModel: FeedViewModel = hiltViewModel()) {
                 filters = filters,
                 options = options,
                 onAccountClick = { showAccounts = true },
-                onClearAccount = { viewModel.setAccount(null) },
+                onClearAccount = viewModel::clearAccounts,
                 onToggleEntryType = viewModel::toggleEntryType,
                 onToggleCategory = viewModel::toggleCategory,
                 modifier = Modifier.padding(bottom = 8.dp),
@@ -115,12 +116,16 @@ fun FeedScreen(viewModel: FeedViewModel = hiltViewModel()) {
     if (showAccounts) {
         AccountSheet(
             accounts = options.accounts,
-            selected = filters.account,
-            onSelect = {
-                viewModel.setAccount(it)
+            selected = filters.accounts,
+            follow = follow,
+            onToggle = viewModel::toggleAccount,
+            onClear = viewModel::clearAccounts,
+            onFollow = viewModel::followAccount,
+            onResetFollow = viewModel::resetFollow,
+            onDismiss = {
                 showAccounts = false
+                viewModel.resetFollow()
             },
-            onDismiss = { showAccounts = false },
         )
     }
 }

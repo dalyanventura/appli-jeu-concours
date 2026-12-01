@@ -6,14 +6,17 @@ import fr.concoursradar.app.data.EntryType
 import fr.concoursradar.app.data.MediaType
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.QueryMap
 import java.time.LocalDate
 import java.time.OffsetDateTime
 
 /**
- * Supabase REST (PostgREST), read-only with the publishable key. RLS only exposes posts that look
- * like contests (contest_score >= 0.5, not hidden), the categories, and usernames of followed accounts.
+ * Supabase REST (PostgREST) with the publishable key. RLS only exposes posts that look like contests
+ * (contest_score >= 0.5, not hidden), the categories, and usernames of followed accounts. The only
+ * write is the `follow_account` function, which validates and rate-limits additions server-side.
  */
 interface SupabaseApi {
     @GET("rest/v1/posts")
@@ -24,7 +27,14 @@ interface SupabaseApi {
 
     @GET("rest/v1/accounts?select=username&order=username")
     suspend fun accounts(): List<AccountDto>
+
+    /** Returns a status string: added, already_followed, refused, invalid, limit_reached, rate_limited. */
+    @POST("rest/v1/rpc/follow_account")
+    suspend fun followAccount(@Body body: FollowAccountRequest): String
 }
+
+@Serializable
+data class FollowAccountRequest(@SerialName("p_username") val username: String)
 
 @Serializable
 data class PostDto(

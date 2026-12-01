@@ -10,9 +10,23 @@
     <string name="account_all">Tous les comptes</string>
     <string name="account_filter">\@%1$s</string>
     <string name="account_sheet_title">Comptes suivis</string>
-    <string name="account_search">Rechercher un compte</string>
+    <string name="account_search">Rechercher ou suivre un compte</string>
     <string name="account_sheet_hint">Seuls les concours lus directement sur ces comptes portent leur nom ; ceux trouvés par hashtag n\'apparaissent pas dans ce filtre.</string>
     <string name="account_none">Aucun compte suivi pour l\'instant.</string>
+    <plurals name="accounts_selected">
+        <item quantity="one">%1$d compte</item>
+        <item quantity="many">%1$d comptes</item>
+        <item quantity="other">%1$d comptes</item>
+    </plurals>
+    <string name="follow_action">Suivre \@%1$s</string>
+    <string name="follow_hint">Compte professionnel (marque ou créateur) uniquement</string>
+    <string name="follow_added">\@%1$s est maintenant suivi. Ses concours apparaîtront après le prochain passage du collecteur (dans l\'heure).</string>
+    <string name="follow_already">\@%1$s est déjà suivi.</string>
+    <string name="follow_refused">\@%1$s a été écarté par l\'administrateur.</string>
+    <string name="follow_invalid">Nom de compte invalide : lettres, chiffres, points et _ uniquement (30 au plus).</string>
+    <string name="follow_limit">Le nombre maximal de comptes suivis est atteint.</string>
+    <string name="follow_rate_limited">Trop de comptes ajoutés récemment. Réessayez dans une heure.</string>
+    <string name="follow_error">Ajout impossible. Vérifiez votre connexion internet, puis réessayez.</string>
     <string name="clear_filters">Effacer les filtres</string>
 
     <!-- Entry types -->

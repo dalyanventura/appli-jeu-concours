@@ -14,7 +14,10 @@ object PostQuery {
         if (filters.categories.isNotEmpty()) {
             put("categories", "ov.{${filters.categories.sorted().joinToString(",")}}")   // any of
         }
-        filters.account?.let { put("author_username", "eq.$it") }
+        if (filters.accounts.isNotEmpty()) {
+            // usernames are ^[a-z0-9._]+$: nothing to quote
+            put("author_username", "in.(${filters.accounts.sorted().joinToString(",")})")
+        }
         if (filters.entryTypes.isNotEmpty()) {
             put("entry_type", "in.(${filters.entryTypes.map { it.dbValue }.sorted().joinToString(",")})")
         }

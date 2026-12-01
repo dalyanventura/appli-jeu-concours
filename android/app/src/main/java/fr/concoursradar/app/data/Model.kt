@@ -40,9 +40,36 @@ enum class SortOrder { RECENT, ENDING_SOON }
 
 data class FeedFilters(
     val categories: Set<String> = emptySet(),
-    val account: String? = null,
+    val accounts: Set<String> = emptySet(),
     val entryTypes: Set<EntryType> = emptySet(),
     val sort: SortOrder = SortOrder.RECENT,
 ) {
-    val isFiltered: Boolean get() = categories.isNotEmpty() || account != null || entryTypes.isNotEmpty()
+    val isFiltered: Boolean get() = categories.isNotEmpty() || accounts.isNotEmpty() || entryTypes.isNotEmpty()
+}
+
+/** Outcome of `follow_account` (see supabase/migrations/20261201120000_follow_account_from_app.sql). */
+enum class FollowResult(val dbValue: String) {
+    ADDED("added"),
+    ALREADY_FOLLOWED("already_followed"),
+    REFUSED("refused"),
+    INVALID("invalid"),
+    LIMIT_REACHED("limit_reached"),
+    RATE_LIMITED("rate_limited"),
+    ERROR("");
+
+    companion object {
+        fun fromDb(value: String): FollowResult = entries.firstOrNull { it.dbValue == value && it != ERROR } ?: ERROR
+    }
+}
+
+object Usernames {
+    private val valid = Regex("^[a-z0-9._]{1,30}$")
+    private val profileUrl = Regex("""instagram\.com/([A-Za-z0-9._]+)""", RegexOption.IGNORE_CASE)
+
+    /** "@Marque", "marque " or a profile link (https://www.instagram.com/marque/?hl=fr) → "marque"; null if invalid. */
+    fun normalize(input: String): String? {
+        val trimmed = input.trim()
+        val raw = profileUrl.find(trimmed)?.groupValues?.get(1) ?: trimmed.removePrefix("@")
+        return raw.lowercase().takeIf { valid.matches(it) }
+    }
 }

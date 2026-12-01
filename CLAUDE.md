@@ -23,11 +23,12 @@ L'interface est en **français**.
                        ├─ filtre (est-ce vraiment un concours ?) + classification par thème
                        ▼
                  Supabase (PostgreSQL)  ←── lecture seule (RLS) ──  android/ (Kotlin + Compose)
+                                        ←── rpc follow_account ──┘  (seule écriture de l'app)
 ```
 
 - **L'app Android n'appelle jamais l'API Instagram directement.** Le token Meta et les quotas
-  restent côté serveur. L'app lit seulement la base, avec la clé publique de Supabase et des
-  politiques RLS en lecture seule.
+  restent côté serveur. L'app lit la base avec la clé publique de Supabase et des politiques RLS
+  en lecture seule ; sa seule écriture est la fonction `follow_account` (ajout d'un compte suivi).
 - Le collecteur est **idempotent** : un upsert sur `ig_media_id` permet de relancer un passage
   sans créer de doublons.
 
@@ -160,8 +161,13 @@ Colonnes ajoutées après la phase 0 : `entry_type` (text), `caption_hash` (text
 `author_username` n'est renseigné que pour les posts lus via un compte suivi (ou trouvés à la fois
 par hashtag et par compte). Il n'est envoyé à l'upsert que lorsqu'il est connu, pour ne jamais
 l'effacer. Table `accounts` (`username` PK au format `^[a-z0-9._]{1,30}$`, `enabled`, `note`,
-`last_collected_at`, `last_error`) : éditée à la main dans Supabase → Table Editor ; l'app ne peut
-lire que la colonne `username` des comptes actifs.
+`last_collected_at`, `last_error`, `added_from_app`) : éditée à la main dans Supabase → Table Editor,
+ou depuis l'app. L'app ne peut lire que la colonne `username` des comptes actifs, et n'ajoute un compte
+que par la fonction `follow_account(p_username)` (security definer) : nom validé, jamais de
+réactivation d'un compte refusé (`enabled = false` → `refused`), au plus 200 comptes actifs et 10 ajouts
+depuis l'app par heure (la clé publique est dans l'APK). Elle renvoie `added`, `already_followed`,
+`refused`, `invalid`, `limit_reached` ou `rate_limited`. Un compte ajouté est lu au passage suivant
+(`last_collected_at` nul en premier) ; un compte personnel échoue et le note dans `last_error`.
 
 Table `account_suggestions` (privée, invisible pour l'app) : marques @mentionnées dans les concours
 des comptes suivis (concours co-organisés, « double jeu concours » : c'est ainsi que les amies
@@ -177,7 +183,8 @@ Trier par `is_business`, `recent_contests`, `mention_count`. Validation à la ma
 l'ajouter à `accounts` (suivre) ou l'y ajouter avec `enabled = false` (refuser définitivement).
 Jamais d'ajout automatique dans `accounts` (quota d'appels, et risque de suivre des particuliers).
 
-Filtre par compte dans l'app (phase 5) : liste des comptes suivis + recherche sur `author_username`.
+Filtre par compte dans l'app (phase 5) : liste des comptes suivis, sélection multiple
+(`author_username=in.(…)`) ; le champ de recherche propose « Suivre @… » pour un nom absent de la liste.
 Les posts venus uniquement d'un hashtag n'ont pas d'auteur et n'apparaissent pas dans ce filtre
 (piste ultérieure : oEmbed, qui exige lui aussi une App Review).
 
