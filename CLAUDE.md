@@ -185,6 +185,12 @@ Jamais d'ajout automatique dans `accounts` (quota d'appels, et risque de suivre 
 
 Filtre par compte dans l'app (phase 5) : liste des comptes suivis, sélection multiple
 (`author_username=in.(…)`) ; le champ de recherche propose « Suivre @… » pour un nom absent de la liste.
+Favoris (« Mes favoris ») : le cœur d'un compte dans la liste l'enregistre **sur le téléphone**
+(DataStore, `FavoriteAccounts`), sans compte utilisateur ni donnée côté serveur ; un compte suivi depuis
+l'app y est ajouté d'office. Une puce « Mes favoris » applique le filtre sur ces comptes. La connexion
+avec un compte Instagram personnel est impossible : aucune API officielle ne donne la liste des
+abonnements, et Instagram Login n'accepte que les comptes pro. Synchronisation entre appareils
+(Supabase Auth + table RLS par utilisateur) : piste ultérieure.
 Les posts venus uniquement d'un hashtag n'ont pas d'auteur et n'apparaissent pas dans ce filtre
 (piste ultérieure : oEmbed, qui exige lui aussi une App Review).
 

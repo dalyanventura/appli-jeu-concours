@@ -9,6 +9,7 @@ import fr.concoursradar.app.data.Category
 import fr.concoursradar.app.data.Contest
 import fr.concoursradar.app.data.ContestRepository
 import fr.concoursradar.app.data.EntryType
+import fr.concoursradar.app.data.FavoriteAccounts
 import fr.concoursradar.app.data.FeedFilters
 import fr.concoursradar.app.data.FollowResult
 import fr.concoursradar.app.data.SortOrder
@@ -17,9 +18,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -40,7 +44,10 @@ data class FollowState(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class FeedViewModel @Inject constructor(private val repository: ContestRepository) : ViewModel() {
+class FeedViewModel @Inject constructor(
+    private val repository: ContestRepository,
+    private val favoriteAccounts: FavoriteAccounts,
+) : ViewModel() {
 
     private val _filters = MutableStateFlow(FeedFilters())
     val filters: StateFlow<FeedFilters> = _filters.asStateFlow()
@@ -50,6 +57,10 @@ class FeedViewModel @Inject constructor(private val repository: ContestRepositor
 
     private val _follow = MutableStateFlow(FollowState())
     val follow: StateFlow<FollowState> = _follow.asStateFlow()
+
+    /** Accounts the user starred, stored on the phone. */
+    val favorites: StateFlow<Set<String>> = favoriteAccounts.favorites
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     val isConfigured: Boolean get() = repository.isConfigured
 
@@ -91,6 +102,10 @@ class FeedViewModel @Inject constructor(private val repository: ContestRepositor
                 FollowResult.ERROR
             }
             if (result == FollowResult.ADDED) loadAccounts()
+            // following from the app means the user cares about this account: star it
+            if (result == FollowResult.ADDED || result == FollowResult.ALREADY_FOLLOWED) {
+                favoriteAccounts.set(username, favorite = true)
+            }
             _follow.value = FollowState(username = username, result = result)
         }
     }
@@ -109,6 +124,20 @@ class FeedViewModel @Inject constructor(private val repository: ContestRepositor
 
     fun toggleAccount(username: String) = _filters.update {
         it.copy(accounts = if (username in it.accounts) it.accounts - username else it.accounts + username)
+    }
+
+    fun toggleFavorite(username: String) {
+        viewModelScope.launch { favoriteAccounts.set(username, favorite = username !in favorites.value) }
+    }
+
+    /** "Mes favoris" chip: filter on the starred accounts, or back to all accounts if already shown. */
+    fun toggleFavoritesFilter() {
+        viewModelScope.launch {
+            val favorites = favoriteAccounts.favorites.first()
+            _filters.update {
+                it.copy(accounts = if (favorites.isEmpty() || it.accounts == favorites) emptySet() else favorites)
+            }
+        }
     }
 
     fun clearAccounts() = _filters.update { it.copy(accounts = emptySet()) }

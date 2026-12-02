@@ -60,6 +60,7 @@ fun FeedScreen(viewModel: FeedViewModel = hiltViewModel()) {
     val filters by viewModel.filters.collectAsStateWithLifecycle()
     val options by viewModel.options.collectAsStateWithLifecycle()
     val follow by viewModel.follow.collectAsStateWithLifecycle()
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val contests = viewModel.contests.collectAsLazyPagingItems()
     val uriHandler = LocalUriHandler.current
     val listState = rememberLazyListState()
@@ -83,7 +84,9 @@ fun FeedScreen(viewModel: FeedViewModel = hiltViewModel()) {
             FilterBar(
                 filters = filters,
                 options = options,
+                favorites = favorites,
                 onAccountClick = { showAccounts = true },
+                onFavoritesClick = viewModel::toggleFavoritesFilter,
                 onClearAccount = viewModel::clearAccounts,
                 onToggleEntryType = viewModel::toggleEntryType,
                 onToggleCategory = viewModel::toggleCategory,
@@ -117,8 +120,10 @@ fun FeedScreen(viewModel: FeedViewModel = hiltViewModel()) {
         AccountSheet(
             accounts = options.accounts,
             selected = filters.accounts,
+            favorites = favorites,
             follow = follow,
             onToggle = viewModel::toggleAccount,
+            onToggleFavorite = viewModel::toggleFavorite,
             onClear = viewModel::clearAccounts,
             onFollow = viewModel::followAccount,
             onResetFollow = viewModel::resetFollow,

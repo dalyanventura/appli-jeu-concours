@@ -1,10 +1,19 @@
 package fr.concoursradar.app.di
 
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStoreFile
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import fr.concoursradar.app.BuildConfig
+import fr.concoursradar.app.data.DataStoreFavoriteAccounts
+import fr.concoursradar.app.data.FavoriteAccounts
 import fr.concoursradar.app.data.remote.SupabaseApi
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -48,4 +57,18 @@ object AppModule {
 
     @Provides
     fun clock(): Clock = Clock.systemDefaultZone()
+
+    /** Preferences kept on the phone (favourite accounts). */
+    @Provides
+    @Singleton
+    fun preferences(@ApplicationContext context: Context): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("user_prefs") }
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class BindingsModule {
+
+    @Binds
+    abstract fun favoriteAccounts(impl: DataStoreFavoriteAccounts): FavoriteAccounts
 }

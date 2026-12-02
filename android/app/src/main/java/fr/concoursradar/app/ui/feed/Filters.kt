@@ -18,12 +18,15 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -51,12 +54,14 @@ import fr.concoursradar.app.data.Usernames
 private val rowPadding = PaddingValues(horizontal = 16.dp)
 private val chipSpacing = Arrangement.spacedBy(8.dp)
 
-/** Row 1: account + how to enter. Row 2: themes. */
+/** Row 1: account + favourites + how to enter. Row 2: themes. */
 @Composable
 fun FilterBar(
     filters: FeedFilters,
     options: FilterOptions,
+    favorites: Set<String>,
     onAccountClick: () -> Unit,
+    onFavoritesClick: () -> Unit,
     onClearAccount: () -> Unit,
     onToggleEntryType: (EntryType) -> Unit,
     onToggleCategory: (String) -> Unit,
@@ -97,6 +102,16 @@ fun FilterBar(
                     )
                 }
             }
+            if (favorites.isNotEmpty()) {
+                item {
+                    FilterChip(
+                        selected = filters.accounts == favorites,
+                        onClick = onFavoritesClick,
+                        label = { Text(stringResource(R.string.favorites_chip)) },
+                        leadingIcon = { Icon(Icons.Filled.Favorite, contentDescription = null) },
+                    )
+                }
+            }
             items(EntryType.filterable) { type ->
                 FilterChip(
                     selected = type in filters.entryTypes,
@@ -118,16 +133,19 @@ fun FilterBar(
 }
 
 /**
- * Multi-select list of followed accounts. The search field doubles as the way to follow a new
- * account: when its text is a valid username that is not followed yet, a "Suivre @…" row appears.
+ * Multi-select list of followed accounts, favourites first (the heart stars an account for the
+ * "Mes favoris" chip). The search field doubles as the way to follow a new account: when its text
+ * is a valid username that is not followed yet, a "Suivre @…" row appears.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountSheet(
     accounts: List<String>,
     selected: Set<String>,
+    favorites: Set<String>,
     follow: FollowState,
     onToggle: (String) -> Unit,
+    onToggleFavorite: (String) -> Unit,
     onClear: () -> Unit,
     onFollow: (String) -> Unit,
     onResetFollow: () -> Unit,
@@ -136,7 +154,9 @@ fun AccountSheet(
     var query by rememberSaveable { mutableStateOf("") }
     val needle = query.trim().removePrefix("@")
     val candidate = Usernames.normalize(query)?.takeIf { it !in accounts }
-    val visible = accounts.filter { needle.isBlank() || it.contains(needle, ignoreCase = true) || it == candidate }
+    val visible = accounts
+        .filter { needle.isBlank() || it.contains(needle, ignoreCase = true) || it == candidate }
+        .sortedByDescending { it in favorites }   // stable: alphabetical order kept within each group
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -196,10 +216,16 @@ fun AccountSheet(
                     }
                 }
                 item(key = "all") {
-                    AccountRow(stringResource(R.string.account_all), selected.isEmpty(), onClear)
+                    AccountRow(stringResource(R.string.account_all), selected.isEmpty(), onClick = onClear)
                 }
                 items(visible, key = { it }) { username ->
-                    AccountRow(stringResource(R.string.account_filter, username), username in selected) {
+                    AccountRow(
+                        text = stringResource(R.string.account_filter, username),
+                        checked = username in selected,
+                        favorite = username in favorites,
+                        favoriteLabel = username,
+                        onToggleFavorite = { onToggleFavorite(username) },
+                    ) {
                         onToggle(username)
                     }
                 }
@@ -232,9 +258,30 @@ private fun followMessage(result: FollowResult, username: String?): String {
 }
 
 @Composable
-private fun AccountRow(text: String, checked: Boolean, onClick: () -> Unit) {
+private fun AccountRow(
+    text: String,
+    checked: Boolean,
+    favorite: Boolean? = null,   // null: no heart (the "all accounts" row)
+    favoriteLabel: String = "",
+    onToggleFavorite: () -> Unit = {},
+    onClick: () -> Unit,
+) {
     ListItem(
         headlineContent = { Text(text) },
+        leadingContent = favorite?.let {
+            {
+                IconButton(onClick = onToggleFavorite) {
+                    Icon(
+                        if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        contentDescription = stringResource(
+                            if (favorite) R.string.favorite_remove else R.string.favorite_add,
+                            favoriteLabel,
+                        ),
+                        tint = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
         trailingContent = { Checkbox(checked = checked, onCheckedChange = null) },
         modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 8.dp),
     )

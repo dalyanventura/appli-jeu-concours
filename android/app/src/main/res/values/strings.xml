@@ -11,13 +11,16 @@
     <string name="account_filter">\@%1$s</string>
     <string name="account_sheet_title">Comptes suivis</string>
     <string name="account_search">Rechercher ou suivre un compte</string>
-    <string name="account_sheet_hint">Seuls les concours lus directement sur ces comptes portent leur nom ; ceux trouvés par hashtag n\'apparaissent pas dans ce filtre.</string>
+    <string name="account_sheet_hint">Seuls les concours lus directement sur ces comptes portent leur nom ; ceux trouvés par hashtag n\'apparaissent pas dans ce filtre. Le cœur ajoute un compte à « Mes favoris », enregistré sur ce téléphone.</string>
     <string name="account_none">Aucun compte suivi pour l\'instant.</string>
     <plurals name="accounts_selected">
         <item quantity="one">%1$d compte</item>
         <item quantity="many">%1$d comptes</item>
         <item quantity="other">%1$d comptes</item>
     </plurals>
+    <string name="favorites_chip">Mes favoris</string>
+    <string name="favorite_add">Ajouter \@%1$s aux favoris</string>
+    <string name="favorite_remove">Retirer \@%1$s des favoris</string>
     <string name="follow_action">Suivre \@%1$s</string>
     <string name="follow_hint">Compte professionnel (marque ou créateur) uniquement</string>
     <string name="follow_added">\@%1$s est maintenant suivi. Ses concours apparaîtront après le prochain passage du collecteur (dans l\'heure).</string>
